@@ -130,6 +130,51 @@ void FVariableCollectionRotator::SetFromVariableBinding(FName Binding)
 }
 
 //----------------------------------------------------------------------//
+// FVariableCollectionFloatRange
+//----------------------------------------------------------------------//
+FVariableCollectionFloatRange::FVariableCollectionFloatRange(const FFloatRange& InDefaultValue /*= FFloatRange()*/)
+	// A default constructed FFloatRange has open bounds, which have no value to read.
+	// Replace any missing bound with a closed 0 so the default is always usable.
+	: DefaultValue(
+		InDefaultValue.HasLowerBound() ? InDefaultValue.GetLowerBoundValue() : 0.0f,
+		InDefaultValue.HasUpperBound() ? InDefaultValue.GetUpperBoundValue() : 0.0f)
+{
+}
+
+FVariableCollectionFloatRange::FVariableCollectionFloatRange(float InMin, float InMax)
+	: DefaultValue(InMin, InMax)
+{
+}
+
+FFloatRange FVariableCollectionFloatRange::GetValue() const
+{
+	if (Value)
+	{
+		return Value->GetVariableValue(DefaultValue);
+	}
+	return DefaultValue;
+}
+
+float FVariableCollectionFloatRange::GetMinValue() const
+{
+	// GetLowerBoundValue() asserts on an open bound, so fall back to 0.
+	const FFloatRange Range = GetValue();
+	return Range.HasLowerBound() ? Range.GetLowerBoundValue() : 0.0f;
+}
+
+float FVariableCollectionFloatRange::GetMaxValue() const
+{
+	// GetUpperBoundValue() asserts on an open bound, so fall back to 0.
+	const FFloatRange Range = GetValue();
+	return Range.HasUpperBound() ? Range.GetUpperBoundValue() : 0.0f;
+}
+
+void FVariableCollectionFloatRange::SetFromVariableBinding(FName Binding)
+{
+	::SetFromVariableBinding<UVariableCollectionFloatRangePropertyLinker>(Value, Binding);
+}
+
+//----------------------------------------------------------------------//
 // FVariableCurveFloatProperty
 //----------------------------------------------------------------------//
 FVariableCollectionCurveFloat::FVariableCollectionCurveFloat(TObjectPtr<UCurveFloat> InDefaultValue /*= TObjectPtr<UCurveFloat>::ZeroCurveFloat*/)

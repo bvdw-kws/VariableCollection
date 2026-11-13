@@ -221,6 +221,34 @@ bool UVariableCollectionRotatorPropertyLinker::IsValidPropertyType(const FProper
 }
 
 //----------------------------------------------------------------------//
+// UVariableCollectionFloatRangePropertyLinker
+//----------------------------------------------------------------------//
+FFloatRange UVariableCollectionFloatRangePropertyLinker::GetVariableValue(const FFloatRange& DefaultValue) const
+{
+	if (OwnerCollectionAsset)
+	{
+		if (const FStructProperty* StructProperty = CastField<FStructProperty>(Property.Get()))
+		{
+			if (StructProperty->Struct == TBaseStructure<FFloatRange>::Get())
+			{
+				const void* ValueAddress = Property->ContainerPtrToValuePtr<void>(OwnerCollectionAsset);
+				return *static_cast<FFloatRange const*>(ValueAddress);
+			}
+		}
+	}
+	return DefaultValue;
+}
+
+bool UVariableCollectionFloatRangePropertyLinker::IsValidPropertyType(const FProperty* ObjProperty) const
+{
+	if (const FStructProperty* StructProperty = CastField<FStructProperty>(ObjProperty))
+	{
+		return StructProperty->Struct == TBaseStructure<FFloatRange>::Get();
+	}
+	return false;
+}
+
+//----------------------------------------------------------------------//
 // UVariableCollectionCurveFloatPropertyLinker
 //----------------------------------------------------------------------//
 TObjectPtr<UCurveFloat> UVariableCollectionCurveFloatPropertyLinker::GetVariableValue(const TObjectPtr<UCurveFloat>& DefaultValue) const

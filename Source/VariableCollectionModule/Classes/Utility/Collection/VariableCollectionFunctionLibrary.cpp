@@ -34,6 +34,11 @@ FRotator UVariableCollectionFunctionLibrary::GetVariableCollectionRotatorValue(c
 	return Variable.GetValue();
 }
 
+FFloatRange UVariableCollectionFunctionLibrary::GetVariableCollectionFloatRangeValue(const FVariableCollectionFloatRange& Variable)
+{
+	return Variable.GetValue();
+}
+
 UCurveFloat* UVariableCollectionFunctionLibrary::GetVariableCollectionCurveFloatValue(
 	const FVariableCollectionCurveFloat& Variable)
 {
@@ -72,6 +77,14 @@ FVariableCollectionRotator UVariableCollectionFunctionLibrary::MakeVariableColle
 	FRotator DefaultValue)
 {
 	FVariableCollectionRotator Result(DefaultValue);
+	Result.SetFromVariableBinding(Binding);
+	return Result;
+}
+
+FVariableCollectionFloatRange UVariableCollectionFunctionLibrary::MakeVariableCollection_FloatRange(const FName Binding,
+	FFloatRange DefaultValue)
+{
+	FVariableCollectionFloatRange Result(DefaultValue);
 	Result.SetFromVariableBinding(Binding);
 	return Result;
 }
@@ -139,6 +152,18 @@ TArray<FName> UVariableCollectionFunctionLibrary::GetRotatorPropertyNames()
 		if (const FStructProperty* StructProperty = CastField<FStructProperty>(Property))
 		{
 			return StructProperty->Struct == TBaseStructure<FRotator>::Get();
+		}
+		return false;
+	});
+}
+
+TArray<FName> UVariableCollectionFunctionLibrary::GetFloatRangePropertyNames()
+{
+	return VariableCollection::Utils::GetPropertyNames([](const FProperty* Property)
+	{
+		if (const FStructProperty* StructProperty = CastField<FStructProperty>(Property))
+		{
+			return StructProperty->Struct == TBaseStructure<FFloatRange>::Get();
 		}
 		return false;
 	});

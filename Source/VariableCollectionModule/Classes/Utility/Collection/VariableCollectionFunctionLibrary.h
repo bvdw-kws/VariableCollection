@@ -33,6 +33,9 @@ public:
 	static FRotator GetVariableCollectionRotatorValue(const FVariableCollectionRotator& Variable);
 	
 	UFUNCTION(BlueprintPure, Category="Variable Collection")
+	static FFloatRange GetVariableCollectionFloatRangeValue(const FVariableCollectionFloatRange& Variable);
+
+	UFUNCTION(BlueprintPure, Category="Variable Collection")
 	static UCurveFloat* GetVariableCollectionCurveFloatValue(const FVariableCollectionCurveFloat& Variable);
 
 	UFUNCTION(BlueprintPure, Category="Variable Collection", meta=(NativeMakeFunc))
@@ -61,6 +64,11 @@ public:
 		FRotator DefaultValue = FRotator::ZeroRotator);
 	
 	UFUNCTION(BlueprintPure, Category="Variable Collection", meta=(NativeMakeFunc))
+	static FVariableCollectionFloatRange MakeVariableCollection_FloatRange(
+		UPARAM(Meta=(GetOptions="GetFloatRangePropertyNames")) const FName Binding,
+		FFloatRange DefaultValue = FFloatRange());
+
+	UFUNCTION(BlueprintPure, Category="Variable Collection", meta=(NativeMakeFunc))
 	static FVariableCollectionCurveFloat MakeVariableCollection_CurveFloat(
 		UPARAM(Meta=(GetOptions="GetCurveFloatPropertyNames")) const FName Binding,
 		UCurveFloat* DefaultValue = nullptr);
@@ -76,6 +84,8 @@ protected:
 	static TArray<FName> GetVectorPropertyNames();
 	UFUNCTION()
 	static TArray<FName> GetRotatorPropertyNames();
+	UFUNCTION()
+	static TArray<FName> GetFloatRangePropertyNames();
 	UFUNCTION()
 	static TArray<FName> GetCurveFloatPropertyNames();
 };

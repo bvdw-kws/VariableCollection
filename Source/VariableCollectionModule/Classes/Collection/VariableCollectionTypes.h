@@ -115,6 +115,33 @@ protected:
 	FRotator DefaultValue = FRotator::ZeroRotator;
 };
 
+USTRUCT(BlueprintType, meta=(HasNativeMake="/Script/VariableCollectionModule.VariableCollectionFunctionLibrary.MakeVariableCollection_FloatRange"))
+struct VARIABLECOLLECTIONMODULE_API FVariableCollectionFloatRange
+{
+	GENERATED_BODY()
+
+public:
+	FVariableCollectionFloatRange(const FFloatRange& InDefaultValue = FFloatRange());
+	FVariableCollectionFloatRange(float InMin, float InMax);
+
+	FFloatRange GetValue() const;
+	operator FFloatRange() const { return GetValue(); }
+
+	/** Lower bound of the current range. */
+	float GetMinValue() const;
+	/** Upper bound of the current range. */
+	float GetMaxValue() const;
+
+	void SetFromVariableBinding(FName Binding);
+
+protected:
+	UPROPERTY(EditAnywhere, NoClear, Instanced, meta=(ShowInnerProperties), DisplayName="Binding")
+	TObjectPtr<class UVariableCollectionFloatRangePropertyLinker> Value;
+
+	UPROPERTY(EditAnywhere)
+	FFloatRange DefaultValue;
+};
+
 USTRUCT(BlueprintType, meta=(HasNativeMake="/Script/VariableCollectionModule.VariableCollectionFunctionLibrary.MakeVariableCollection_CurveFloat"))
 struct VARIABLECOLLECTIONMODULE_API FVariableCollectionCurveFloat
 {

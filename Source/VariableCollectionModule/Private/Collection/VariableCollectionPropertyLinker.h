@@ -114,6 +114,18 @@ protected:
 	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
 };
 
+UCLASS(DisplayName="Float Range")
+class UVariableCollectionFloatRangePropertyLinker : public UVariableCollectionPropertyLinker
+{
+	GENERATED_BODY()
+
+public:
+	FFloatRange GetVariableValue(const FFloatRange& DefaultValue) const;
+
+protected:
+	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
+};
+
 UCLASS(DisplayName="Curve Float")
 class UVariableCollectionCurveFloatPropertyLinker : public UVariableCollectionPropertyLinker
 {
