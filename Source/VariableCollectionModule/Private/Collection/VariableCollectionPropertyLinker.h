@@ -6,7 +6,8 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+#include "UObject/Object.h"
+#include "Templates/SubclassOf.h"
 
 #include "VariableCollectionPropertyLinker.generated.h"
 
