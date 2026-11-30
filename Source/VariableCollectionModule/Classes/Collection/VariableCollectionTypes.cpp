@@ -134,15 +134,17 @@ void FVariableCollectionRotator::SetFromVariableBinding(FName Binding)
 //----------------------------------------------------------------------//
 FVariableCollectionFloatRange::FVariableCollectionFloatRange(const FFloatRange& InDefaultValue /*= FFloatRange()*/)
 	// A default constructed FFloatRange has open bounds, which have no value to read.
-	// Replace any missing bound with a closed 0 so the default is always usable.
+	// Replace any missing bound with an inclusive 0 so the default is always usable.
+	// Keep the given bounds as they are, so inclusive and exclusive ends are preserved.
 	: DefaultValue(
-		InDefaultValue.HasLowerBound() ? InDefaultValue.GetLowerBoundValue() : 0.0f,
-		InDefaultValue.HasUpperBound() ? InDefaultValue.GetUpperBoundValue() : 0.0f)
+		InDefaultValue.HasLowerBound() ? InDefaultValue.GetLowerBound() : FFloatRangeBound::Inclusive(0.0f),
+		InDefaultValue.HasUpperBound() ? InDefaultValue.GetUpperBound() : FFloatRangeBound::Inclusive(0.0f))
 {
 }
 
 FVariableCollectionFloatRange::FVariableCollectionFloatRange(float InMin, float InMax)
-	: DefaultValue(InMin, InMax)
+	// TRange(Min, Max) would make the upper bound exclusive; both ends are meant to be included.
+	: DefaultValue(FFloatRangeBound::Inclusive(InMin), FFloatRangeBound::Inclusive(InMax))
 {
 }
 
@@ -172,6 +174,53 @@ float FVariableCollectionFloatRange::GetMaxValue() const
 void FVariableCollectionFloatRange::SetFromVariableBinding(FName Binding)
 {
 	::SetFromVariableBinding<UVariableCollectionFloatRangePropertyLinker>(Value, Binding);
+}
+
+//----------------------------------------------------------------------//
+// FVariableCollectionIntRange
+//----------------------------------------------------------------------//
+FVariableCollectionIntRange::FVariableCollectionIntRange(const FInt32Range& InDefaultValue /*= FInt32Range()*/)
+	// A default constructed FInt32Range has open bounds, which have no value to read.
+	// Replace any missing bound with an inclusive 0 so the default is always usable.
+	// Keep the given bounds as they are, so inclusive and exclusive ends are preserved.
+	: DefaultValue(
+		InDefaultValue.HasLowerBound() ? InDefaultValue.GetLowerBound() : FInt32RangeBound::Inclusive(0),
+		InDefaultValue.HasUpperBound() ? InDefaultValue.GetUpperBound() : FInt32RangeBound::Inclusive(0))
+{
+}
+
+FVariableCollectionIntRange::FVariableCollectionIntRange(int32 InMin, int32 InMax)
+	// TRange(Min, Max) would make the upper bound exclusive; both ends are meant to be included.
+	: DefaultValue(FInt32RangeBound::Inclusive(InMin), FInt32RangeBound::Inclusive(InMax))
+{
+}
+
+FInt32Range FVariableCollectionIntRange::GetValue() const
+{
+	if (Value)
+	{
+		return Value->GetVariableValue(DefaultValue);
+	}
+	return DefaultValue;
+}
+
+int32 FVariableCollectionIntRange::GetMinValue() const
+{
+	// GetLowerBoundValue() asserts on an open bound, so fall back to 0.
+	const FInt32Range Range = GetValue();
+	return Range.HasLowerBound() ? Range.GetLowerBoundValue() : 0;
+}
+
+int32 FVariableCollectionIntRange::GetMaxValue() const
+{
+	// GetUpperBoundValue() asserts on an open bound, so fall back to 0.
+	const FInt32Range Range = GetValue();
+	return Range.HasUpperBound() ? Range.GetUpperBoundValue() : 0;
+}
+
+void FVariableCollectionIntRange::SetFromVariableBinding(FName Binding)
+{
+	::SetFromVariableBinding<UVariableCollectionIntRangePropertyLinker>(Value, Binding);
 }
 
 //----------------------------------------------------------------------//

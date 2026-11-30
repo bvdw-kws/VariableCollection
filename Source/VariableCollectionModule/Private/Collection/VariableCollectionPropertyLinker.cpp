@@ -8,6 +8,8 @@
 #include "VariableCollectionPropertyLinker.h"
 
 #include "Collection/VariableCollection.h"
+#include "Curves/CurveFloat.h"
+#include "UObject/UnrealType.h"
 #include "Utility/Collection/VariableCollectionUtils.h"
 
 //----------------------------------------------------------------------//
@@ -20,8 +22,7 @@ void UVariableCollectionPropertyLinker::PostLoad()
 #if WITH_EDITOR
 	if (OwnerCollectionAsset && Property != nullptr)
 	{
-		Variable = *FString::Printf(TEXT("%s.%s"),
-			*OwnerCollectionAsset->GetName(), *Property->GetFName().ToString());
+		Variable = MakeBindingName();
 	}
 	else if (OwnerCollection_DEPRECATED && Property != nullptr)
 	{
@@ -47,8 +48,7 @@ void UVariableCollectionPropertyLinker::PostDuplicate(bool bDuplicateForPIE)
 #if WITH_EDITOR
 	if (!bDuplicateForPIE && OwnerCollectionAsset && Property != nullptr)
 	{
-		Variable = *FString::Printf(TEXT("%s.%s"),
-			*OwnerCollectionAsset->GetName(), *Property->GetFName().ToString());
+		Variable = MakeBindingName();
 	}
 #endif // WITH_EDITOR
 }
@@ -74,15 +74,26 @@ void UVariableCollectionPropertyLinker::ApplyProperty()
 
 TArray<FName> UVariableCollectionPropertyLinker::GetPropertyNames() const
 {
+	return CollectPropertyNames();
+}
+
+TArray<FName> UVariableCollectionPropertyLinker::CollectPropertyNames() const
+{
 	return VariableCollection::Utils::GetPropertyNames([this](const FProperty* InProperty)
 	{
 		return IsValidPropertyType(InProperty);
 	});
 }
 
-void UVariableCollectionPropertyLinker::SetFromVariableBinding(const FName& Binding)
+FName UVariableCollectionPropertyLinker::MakeBindingName() const
 {
-	VariableCollection::Utils::GetVariableCollectionProperty(Binding, OwnerCollectionAsset, Property,
+	return *FString::Printf(TEXT("%s.%s"),
+		*OwnerCollectionAsset->GetName(), *Property->GetFName().ToString());
+}
+
+bool UVariableCollectionPropertyLinker::SetFromVariableBinding(const FName& Binding)
+{
+	return VariableCollection::Utils::GetVariableCollectionProperty(Binding, OwnerCollectionAsset, Property,
 		[this](const FProperty* InProperty)
 	{
 		return IsValidPropertyType(InProperty);
@@ -90,10 +101,109 @@ void UVariableCollectionPropertyLinker::SetFromVariableBinding(const FName& Bind
 }
 
 //----------------------------------------------------------------------//
+// UVariableCollectionNumericPropertyLinker
+//----------------------------------------------------------------------//
+bool UVariableCollectionNumericPropertyLinker::IsValidPropertyType(const FProperty* ObjProperty) const
+{
+	return CastField<FNumericProperty>(ObjProperty) != nullptr;
+}
+
+bool UVariableCollectionNumericPropertyLinker::SetFromVariableBinding(const FName& Binding)
+{
+	FString Name = Binding.ToString();
+	EVariableCollectionRangeBound NewBound = EVariableCollectionRangeBound::None;
+
+	// A suffix only counts after "Asset.Property", so variables named Min or Max still bind directly.
+	FString Path;
+	FString Suffix;
+	if (Name.Split(TEXT("."), &Path, &Suffix, ESearchCase::IgnoreCase, ESearchDir::FromEnd)
+		&& Path.Contains(TEXT(".")))
+	{
+		if (Suffix == TEXT("Min"))
+		{
+			NewBound = EVariableCollectionRangeBound::Min;
+			Name = Path;
+		}
+		else if (Suffix == TEXT("Max"))
+		{
+			NewBound = EVariableCollectionRangeBound::Max;
+			Name = Path;
+		}
+	}
+
+	const bool bFound = VariableCollection::Utils::GetVariableCollectionProperty(*Name,
+		OwnerCollectionAsset, Property, [this, NewBound](const FProperty* InProperty)
+	{
+		return NewBound == EVariableCollectionRangeBound::None
+			? IsValidPropertyType(InProperty)
+			: VariableCollection::Utils::IsRangeProperty(InProperty);
+	});
+
+	// A failed lookup keeps the previous property, so keep the previous bound with it.
+	if (bFound || Binding.IsNone())
+	{
+		RangeBound = NewBound;
+	}
+	return bFound;
+}
+
+TArray<FName> UVariableCollectionNumericPropertyLinker::CollectPropertyNames() const
+{
+	return VariableCollection::Utils::GetNumericPropertyNames();
+}
+
+FName UVariableCollectionNumericPropertyLinker::MakeBindingName() const
+{
+	const FName Name = Super::MakeBindingName();
+	if (!IsBoundToRange())
+	{
+		return Name;
+	}
+	return *FString::Printf(TEXT("%s.%s"), *Name.ToString(),
+		RangeBound == EVariableCollectionRangeBound::Min ? TEXT("Min") : TEXT("Max"));
+}
+
+template<typename RangeType>
+static bool TryGetBoundValue(const RangeType& Range, bool bMin, double& OutValue)
+{
+	if (bMin ? !Range.HasLowerBound() : !Range.HasUpperBound())
+	{
+		return false;
+	}
+	OutValue = bMin ? Range.GetLowerBoundValue() : Range.GetUpperBoundValue();
+	return true;
+}
+
+bool UVariableCollectionNumericPropertyLinker::TryGetRangeBound(double& OutValue) const
+{
+	if (!IsBoundToRange() || !OwnerCollectionAsset)
+	{
+		return false;
+	}
+
+	const bool bMin = RangeBound == EVariableCollectionRangeBound::Min;
+	if (VariableCollection::Utils::IsFloatRangeProperty(Property.Get()))
+	{
+		return TryGetBoundValue(*Property->ContainerPtrToValuePtr<FFloatRange>(OwnerCollectionAsset), bMin, OutValue);
+	}
+	if (VariableCollection::Utils::IsIntRangeProperty(Property.Get()))
+	{
+		return TryGetBoundValue(*Property->ContainerPtrToValuePtr<FInt32Range>(OwnerCollectionAsset), bMin, OutValue);
+	}
+	return false;
+}
+
+//----------------------------------------------------------------------//
 // UVariableCollectionFloatPropertyLinker
 //----------------------------------------------------------------------//
 float UVariableCollectionFloatPropertyLinker::GetVariableValue(float DefaultValue) const
 {
+	if (IsBoundToRange())
+	{
+		double Bound = 0.0;
+		return TryGetRangeBound(Bound) ? static_cast<float>(Bound) : DefaultValue;
+	}
+
 	if (OwnerCollectionAsset)
 	{
 		if (const FNumericProperty* FloatProperty = CastField<FNumericProperty>(Property.Get()))
@@ -103,15 +213,6 @@ float UVariableCollectionFloatPropertyLinker::GetVariableValue(float DefaultValu
 		}
 	}
 	return DefaultValue;
-}
-
-bool UVariableCollectionFloatPropertyLinker::IsValidPropertyType(const FProperty* ObjProperty) const
-{
-	if (const FNumericProperty* FloatProperty = CastField<FNumericProperty>(ObjProperty))
-	{
-		return true;
-	}
-	return false;
 }
 
 //----------------------------------------------------------------------//
@@ -144,6 +245,12 @@ bool UVariableCollectionBoolPropertyLinker::IsValidPropertyType(const FProperty*
 //----------------------------------------------------------------------//
 int32 UVariableCollectionIntPropertyLinker::GetVariableValue(int32 DefaultValue) const
 {
+	if (IsBoundToRange())
+	{
+		double Bound = 0.0;
+		return TryGetRangeBound(Bound) ? static_cast<int32>(Bound) : DefaultValue;
+	}
+
 	if (OwnerCollectionAsset)
 	{
 		if (const FNumericProperty* IntProperty = CastField<FNumericProperty>(Property.Get()))
@@ -153,15 +260,6 @@ int32 UVariableCollectionIntPropertyLinker::GetVariableValue(int32 DefaultValue)
 		}
 	}
 	return DefaultValue;
-}
-
-bool UVariableCollectionIntPropertyLinker::IsValidPropertyType(const FProperty* ObjProperty) const
-{
-	if (const FNumericProperty* IntProperty = CastField<FNumericProperty>(ObjProperty))
-	{
-		return true;
-	}
-	return false;
 }
 
 //----------------------------------------------------------------------//
@@ -246,6 +344,23 @@ bool UVariableCollectionFloatRangePropertyLinker::IsValidPropertyType(const FPro
 		return StructProperty->Struct == TBaseStructure<FFloatRange>::Get();
 	}
 	return false;
+}
+
+//----------------------------------------------------------------------//
+// UVariableCollectionIntRangePropertyLinker
+//----------------------------------------------------------------------//
+FInt32Range UVariableCollectionIntRangePropertyLinker::GetVariableValue(const FInt32Range& DefaultValue) const
+{
+	if (OwnerCollectionAsset && IsValidPropertyType(Property.Get()))
+	{
+		return *Property->ContainerPtrToValuePtr<FInt32Range>(OwnerCollectionAsset);
+	}
+	return DefaultValue;
+}
+
+bool UVariableCollectionIntRangePropertyLinker::IsValidPropertyType(const FProperty* ObjProperty) const
+{
+	return VariableCollection::Utils::IsIntRangeProperty(ObjProperty);
 }
 
 //----------------------------------------------------------------------//

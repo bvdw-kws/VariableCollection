@@ -31,6 +31,7 @@ This plugin provides a complete solution for managing configurable variables tha
 - **FVariableCollectionInt**: Integer variables for numerical configuration
 - **FVariableCollectionVector**: 3D vector variables for spatial data
 - **FVariableCollectionRotator**: Rotation variables for orientation data
+- **FVariableCollectionIntRange**: Integer range variables (`FInt32Range`)
 - **FVariableCollectionCurveFloat**: Curve-based variables for complex data relationships
 
 ### Property Binding System
@@ -195,6 +196,11 @@ The plugin provides sophisticated property binding that allows:
 - **Editor Integration**: Visual binding configuration in editor
 - **Runtime Updates**: Dynamic binding changes during gameplay
 - **Validation**: Automatic validation of binding integrity
+
+### Binding to a Range
+Float and Int fields can bind to one side of a Float Range or Int Range variable. The dropdown lists
+`Asset.Variable.Min` and `Asset.Variable.Max` for every range. Int fields truncate the value toward zero.
+A field falls back to its default value if the range is open on that side.
 
 ## Performance Considerations
 

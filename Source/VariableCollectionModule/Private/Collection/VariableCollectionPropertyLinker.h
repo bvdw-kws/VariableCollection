@@ -29,9 +29,14 @@ public:
 	virtual void PostDuplicate(bool bDuplicateForPIE) override;
 
 public:
-	void SetFromVariableBinding(const FName& Binding);
-	
+	virtual bool SetFromVariableBinding(const FName& Binding);
+
 protected:
+	/** Dropdown entries offered for this linker. */
+	virtual TArray<FName> CollectPropertyNames() const;
+	/** Dropdown entry matching the current binding. Requires a bound collection and property. */
+	virtual FName MakeBindingName() const;
+
 	UPROPERTY(meta=(DeprecatedProperty))
 	TSubclassOf<UObject> OwnerCollection_DEPRECATED;
 	UPROPERTY()
@@ -55,16 +60,44 @@ private:
 #endif // WITH_EDITOR
 };
 
+UENUM()
+enum class EVariableCollectionRangeBound : uint8
+{
+	None,
+	Min,
+	Max
+};
+
+/** Binds to a numeric variable, or to one bound of a float or int range variable. */
+UCLASS(Abstract)
+class UVariableCollectionNumericPropertyLinker : public UVariableCollectionPropertyLinker
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
+	virtual bool SetFromVariableBinding(const FName& Binding) override;
+
+protected:
+	virtual TArray<FName> CollectPropertyNames() const override;
+	virtual FName MakeBindingName() const override;
+
+	bool IsBoundToRange() const { return RangeBound != EVariableCollectionRangeBound::None; }
+	/** Reads the bound side of the range. False if it cannot be read or is open on that side. */
+	bool TryGetRangeBound(double& OutValue) const;
+
+private:
+	UPROPERTY()
+	EVariableCollectionRangeBound RangeBound = EVariableCollectionRangeBound::None;
+};
+
 UCLASS(DisplayName="Float")
-class UVariableCollectionFloatPropertyLinker : public UVariableCollectionPropertyLinker
+class UVariableCollectionFloatPropertyLinker : public UVariableCollectionNumericPropertyLinker
 {
 	GENERATED_BODY()
 
 public:
 	float GetVariableValue(float DefaultValue) const;
-
-protected:
-	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
 };
 
 UCLASS(DisplayName="Bool")
@@ -80,15 +113,12 @@ protected:
 };
 
 UCLASS(DisplayName="Int")
-class UVariableCollectionIntPropertyLinker : public UVariableCollectionPropertyLinker
+class UVariableCollectionIntPropertyLinker : public UVariableCollectionNumericPropertyLinker
 {
 	GENERATED_BODY()
 
 public:
 	int32 GetVariableValue(int32 DefaultValue) const;
-
-protected:
-	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
 };
 
 UCLASS(DisplayName="Vector")
@@ -122,6 +152,18 @@ class UVariableCollectionFloatRangePropertyLinker : public UVariableCollectionPr
 
 public:
 	FFloatRange GetVariableValue(const FFloatRange& DefaultValue) const;
+
+protected:
+	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;
+};
+
+UCLASS(DisplayName="Int Range")
+class UVariableCollectionIntRangePropertyLinker : public UVariableCollectionPropertyLinker
+{
+	GENERATED_BODY()
+
+public:
+	FInt32Range GetVariableValue(const FInt32Range& DefaultValue) const;
 
 protected:
 	virtual bool IsValidPropertyType(const FProperty* ObjProperty) const override;

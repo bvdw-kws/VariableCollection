@@ -170,6 +170,42 @@ TArray<FName> GetPropertyNames(const TFunction<bool(const FProperty*)>& Property
 	return PropertyNames;
 }
 
+bool IsFloatRangeProperty(const FProperty* Property)
+{
+	const FStructProperty* StructProperty = CastField<FStructProperty>(Property);
+	return StructProperty && StructProperty->Struct == TBaseStructure<FFloatRange>::Get();
+}
+
+bool IsIntRangeProperty(const FProperty* Property)
+{
+	const FStructProperty* StructProperty = CastField<FStructProperty>(Property);
+	return StructProperty && StructProperty->Struct == TBaseStructure<FInt32Range>::Get();
+}
+
+bool IsRangeProperty(const FProperty* Property)
+{
+	return IsFloatRangeProperty(Property) || IsIntRangeProperty(Property);
+}
+
+TArray<FName> GetNumericPropertyNames()
+{
+	TArray<FName> PropertyNames = GetPropertyNames([](const FProperty* Property)
+	{
+		return CastField<FNumericProperty>(Property) != nullptr;
+	});
+
+	for (const FName& RangeName : GetPropertyNames(&IsRangeProperty))
+	{
+		if (!RangeName.IsNone())
+		{
+			PropertyNames.Add(*FString::Printf(TEXT("%s.Min"), *RangeName.ToString()));
+			PropertyNames.Add(*FString::Printf(TEXT("%s.Max"), *RangeName.ToString()));
+		}
+	}
+
+	return PropertyNames;
+}
+
 bool GetVariableCollectionProperty(const FName& Binding,
 	TObjectPtr<UObject>& OutOwnerCollection, TFieldPath<FProperty>& OutProperty,
 	const TFunction<bool(const FProperty*)>& PropertyEvaluatorFunc)

@@ -17,6 +17,12 @@ extern TArray<FName> GetPropertyNames(const TFunction<bool(const FProperty*)>& P
 extern bool GetVariableCollectionProperty(const FName& Binding,
 	TObjectPtr<UObject>& OutOwnerCollection, TFieldPath<FProperty>& OutProperty,
 	const TFunction<bool(const FProperty*)>& PropertyEvaluatorFunc);
+extern bool IsFloatRangeProperty(const FProperty* Property);
+extern bool IsIntRangeProperty(const FProperty* Property);
+/** True for float range and int range properties. */
+extern bool IsRangeProperty(const FProperty* Property);
+/** Numeric variables, plus the Min and Max of every float or int range variable. */
+extern TArray<FName> GetNumericPropertyNames();
 extern FString GetCollectionClassName_DEPRECATED(const UClass* Class);
 	
 } // namespace VariableCollection::Utils

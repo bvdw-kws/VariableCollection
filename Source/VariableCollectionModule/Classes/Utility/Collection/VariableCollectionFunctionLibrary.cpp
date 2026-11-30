@@ -39,6 +39,11 @@ FFloatRange UVariableCollectionFunctionLibrary::GetVariableCollectionFloatRangeV
 	return Variable.GetValue();
 }
 
+FInt32Range UVariableCollectionFunctionLibrary::GetVariableCollectionIntRangeValue(const FVariableCollectionIntRange& Variable)
+{
+	return Variable.GetValue();
+}
+
 UCurveFloat* UVariableCollectionFunctionLibrary::GetVariableCollectionCurveFloatValue(
 	const FVariableCollectionCurveFloat& Variable)
 {
@@ -89,6 +94,14 @@ FVariableCollectionFloatRange UVariableCollectionFunctionLibrary::MakeVariableCo
 	return Result;
 }
 
+FVariableCollectionIntRange UVariableCollectionFunctionLibrary::MakeVariableCollection_IntRange(const FName Binding,
+	FInt32Range DefaultValue)
+{
+	FVariableCollectionIntRange Result(DefaultValue);
+	Result.SetFromVariableBinding(Binding);
+	return Result;
+}
+
 FVariableCollectionCurveFloat UVariableCollectionFunctionLibrary::MakeVariableCollection_CurveFloat(const FName Binding,
 	UCurveFloat* DefaultValue)
 {
@@ -99,26 +112,12 @@ FVariableCollectionCurveFloat UVariableCollectionFunctionLibrary::MakeVariableCo
 
 TArray<FName> UVariableCollectionFunctionLibrary::GetFloatPropertyNames()
 {
-	return VariableCollection::Utils::GetPropertyNames([](const FProperty* Property)
-	{		
-		if (const FNumericProperty* FloatProperty = CastField<FNumericProperty>(Property))
-		{
-			return true;
-		}
-		return false;
-	});
+	return VariableCollection::Utils::GetNumericPropertyNames();
 }
 
 TArray<FName> UVariableCollectionFunctionLibrary::GetIntPropertyNames()
 {
-	return VariableCollection::Utils::GetPropertyNames([](const FProperty* Property)
-	{		
-		if (const FNumericProperty* FloatProperty = CastField<FNumericProperty>(Property))
-		{
-			return true;
-		}
-		return false;
-	});
+	return VariableCollection::Utils::GetNumericPropertyNames();
 }
 
 TArray<FName> UVariableCollectionFunctionLibrary::GetBoolPropertyNames()
@@ -167,6 +166,11 @@ TArray<FName> UVariableCollectionFunctionLibrary::GetFloatRangePropertyNames()
 		}
 		return false;
 	});
+}
+
+TArray<FName> UVariableCollectionFunctionLibrary::GetIntRangePropertyNames()
+{
+	return VariableCollection::Utils::GetPropertyNames(&VariableCollection::Utils::IsIntRangeProperty);
 }
 
 TArray<FName> UVariableCollectionFunctionLibrary::GetCurveFloatPropertyNames()
