@@ -251,7 +251,7 @@ The plugin provides extension points for:
 
 ## Configuration Files
 
-### BaseVariableCollection.ini
+### DefaultVariableCollection.ini
 The plugin includes configuration files for:
 - **Default Settings**: Base configuration for variable collection behavior
 - **System Parameters**: Core system configuration options
